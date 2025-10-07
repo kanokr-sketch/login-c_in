@@ -82,6 +82,15 @@
         </script>
     @endif
 
+     <!-- ป้องกันการย้อนกลับหลังเช็คอิน/เอาท์ -->
+    <script>
+    window.history.forward();
+
+    function noBack() {
+        window.history.forward();
+    }
+    </script>
+
 </body>
 
 </html>

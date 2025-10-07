@@ -12,32 +12,38 @@ class c_inController extends Controller
     public function showCheckInPage()
     {
         $user = Auth::user();
-        $latestCheck = c_in::where('a_e_id', $user->a_e_id ?? $user->id)
+        $latestCheck = c_in::where('a_e_id', $user->a_e_id)
             ->latest('id')
             ->first();
 
-        return view('employee.dashboard', compact('latestCheck'));
+        if ($user->position === 'admin') {
+            return view('admin.dashboard', compact('latestCheck'));
+        } else {
+            return view('employee.dashboard', compact('latestCheck'));
+        }
     }
 
-    // ✅ เช็คอิน
     public function checkIn(Request $request)
     {
         $user = Auth::user();
 
+        $existingCheck = c_in::where('a_e_id', $user->a_e_id)
+            ->whereNull('check_out')
+            ->first();
+
         c_in::create([
-            'a_e_id' => $user->a_e_id ?? $user->id,
+            'a_e_id' => $user->a_e_id,
             'check_in' => now(),
         ]);
 
         return redirect()->route('c_in.checkin')->with('success', 'เช็คอินเรียบร้อย!');
     }
 
-    // ✅ เช็คเอาท์
     public function checkOut(Request $request)
     {
         $user = Auth::user();
 
-        $latestCheck = c_in::where('a_e_id', $user->a_e_id ?? $user->id)
+        $latestCheck = c_in::where('a_e_id', $user->a_e_id)
             ->whereNull('check_out')
             ->latest('id')
             ->first();
@@ -48,7 +54,6 @@ class c_inController extends Controller
 
         $checkIn = Carbon::parse($latestCheck->check_in);
         $checkOut = now();
-
         $workHours = $checkOut->floatDiffInHours($checkIn);
 
         $latestCheck->update([
@@ -56,7 +61,6 @@ class c_inController extends Controller
             'work_hours' => $workHours,
         ]);
 
-        return redirect()->route('c_in.checkin')
-            ->with('success', 'เช็คเอาท์เรียบร้อย! เวลาทำงาน: ' . number_format($workHours, 2) . ' ชั่วโมง');
+        return redirect()->route('c_in.checkin')->with('success', 'เช็คเอาท์เรียบร้อย! ชั่วโมงทำงาน: ' . number_format($workHours, 2) . ' ชั่วโมง');
     }
 }
